@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -6,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#e52323">
 <title>Такси Камызяк — Заказать такси</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#fff;color:#222}
@@ -15,9 +15,17 @@ header h1{margin:0;font-size:30px;font-weight:900}
 main{max-width:500px;margin:auto;padding:22px}
 form{display:grid;gap:16px}
 label{font-weight:bold;font-size:14px}
-input,textarea{display:block;width:100%;padding:15px;border:1px solid #ccc;border-radius:10px;font-size:16px;margin-top:7px;background:white}
+input,textarea,select{
+display:block;width:100%;padding:15px;
+border:1px solid #ccc;border-radius:10px;
+font-size:16px;margin-top:7px;background:white
+}
 textarea{min-height:85px;resize:vertical}
-button{background:#e52323;color:white;border:0;padding:16px;font-size:17px;font-weight:bold;border-radius:10px;cursor:pointer;width:100%;margin-top:8px}
+button{
+background:#e52323;color:white;border:0;
+padding:16px;font-size:17px;font-weight:bold;
+border-radius:10px;cursor:pointer;width:100%;margin-top:8px
+}
 button:disabled{opacity:.6}
 .phone{text-align:center;font-size:21px;font-weight:bold;margin:28px 0}
 .phone a{color:#e52323;text-decoration:none}
@@ -27,6 +35,7 @@ button:disabled{opacity:.6}
 footer{background:#222;color:white;text-align:center;padding:22px}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -43,6 +52,7 @@ footer{background:#222;color:white;text-align:center;padding:22px}
 <h2>Заказ поездки</h2>
 
 <form id="orderForm">
+
 <label>Ваше имя
 <input name="customer_name" required placeholder="Как вас зовут?">
 </label>
@@ -59,12 +69,20 @@ footer{background:#222;color:white;text-align:center;padding:22px}
 <input name="destination_address" required placeholder="Адрес назначения">
 </label>
 
+<label>Способ оплаты
+<select name="payment_method" required>
+<option value="cash">💵 Наличными водителю</option>
+<option value="transfer">📱 Переводом</option>
+</select>
+</label>
+
 <label>Комментарий
 <textarea name="comment" placeholder="Дополнительная информация"></textarea>
 </label>
 
 <button id="submitBtn" type="submit">Заказать такси 🚕</button>
 <p id="message" aria-live="polite"></p>
+
 </form>
 
 <section class="card">
@@ -86,6 +104,7 @@ footer{background:#222;color:white;text-align:center;padding:22px}
 <div class="phone">
 📞 <a href="tel:+79297423031">+7 929 742-30-31</a>
 </div>
+
 </main>
 
 <footer>© 2026 Такси Камызяк</footer>
@@ -121,6 +140,7 @@ form.addEventListener("submit", async function(e){
     p_phone:data.phone.trim(),
     p_pickup_address:data.pickup_address.trim(),
     p_destination_address:data.destination_address.trim(),
+    p_payment_method:data.payment_method,
     p_comment:data.comment.trim() || null
    })
   });
@@ -129,12 +149,14 @@ form.addEventListener("submit", async function(e){
   if(!response.ok) throw new Error(JSON.stringify(result));
 
   const orderId = result;
+
   message.style.color = "green";
   message.textContent = "✅ Заявка отправлена! Ваш номер заказа: №" + orderId +
    ". Сохраните его, чтобы проверять статус.";
 
   document.getElementById("checkOrderId").value = orderId;
   document.getElementById("checkPhone").value = data.phone.trim();
+
   form.reset();
 
  }catch(error){
@@ -148,6 +170,7 @@ form.addEventListener("submit", async function(e){
 });
 
 document.getElementById("checkBtn").addEventListener("click", async function(){
+
  const id = document.getElementById("checkOrderId").value.trim();
  const phone = document.getElementById("checkPhone").value.trim();
  const output = document.getElementById("statusMessage");
@@ -190,9 +213,11 @@ document.getElementById("checkBtn").addEventListener("click", async function(){
     completed:"✅ Поездка выполнена. Спасибо!",
     cancelled:"🔴 Заказ отменён."
    };
+
    output.style.color = result[0].order_status === "cancelled" ? "#e52323" : "green";
    output.textContent = statuses[result[0].order_status] || "Статус: " + result[0].order_status;
   }
+
  }catch(error){
   console.error(error);
   output.style.color = "#e52323";
@@ -203,5 +228,6 @@ document.getElementById("checkBtn").addEventListener("click", async function(){
  }
 });
 </script>
+
 </body>
 </html>
