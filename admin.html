@@ -1,10 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админ-панель — Такси Камызяк</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f3f3;color:#222}
@@ -13,11 +13,14 @@ main{max-width:650px;margin:20px auto;padding:15px}
 .card{background:white;padding:18px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
 input,button,select{width:100%;padding:13px;margin:7px 0;border-radius:7px;font-size:16px}
 input,select{border:1px solid #ccc}
-button{border:0;background:#e52323;color:white;font-weight:bold}
+button{border:0;background:#e52323;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
 .order{border-left:5px solid #ffcf24}
 .hidden{display:none}
+.payment{background:#fff5d5;padding:12px;border-radius:8px;font-weight:bold}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -36,25 +39,29 @@ button{border:0;background:#e52323;color:white;font-weight:bold}
 </section>
 
 <section id="dashboard" class="hidden">
+
 <div class="card">
-<h3>Заказы</h3>
-<button onclick="loadOrders()">Обновить список</button>
+<h3>📋 Заказы</h3>
+<button onclick="loadOrders()">🔄 Обновить список</button>
 <button onclick="signOut()" style="background:#555">Выйти</button>
 <p id="message"></p>
 </div>
+
 <div id="orders"></div>
+
 </section>
 
 </main>
 
 <script>
 const SUPABASE_URL = "https://xemnbmzahapktlnwwwcf.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3bZ_uvd2w_5dJpjwRy";
+const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3b_uvd2w_5dJpjwRy";
 
 let accessToken = localStorage.getItem("taxi_access_token") || "";
 let refreshToken = localStorage.getItem("taxi_refresh_token") || "";
 let pollTimer = null;
 let knownOrderIds = null;
+let notificationAudio = null;
 
 function saveSession(data){
  accessToken = data.access_token;
@@ -96,7 +103,7 @@ async function signIn(){
   const data = await response.json();
 
   if(!response.ok){
-   throw new Error(data.msg || data.message || data.error_description || "Проверь почту и пароль");
+   throw new Error(data.msg || data.message || "Проверь почту и пароль");
   }
 
   saveSession(data);
@@ -130,7 +137,7 @@ async function restoreSession(){
   const data = await response.json();
 
   if(!response.ok){
-   throw new Error(data.message || "Сессия истекла");
+   throw new Error("Сессия истекла");
   }
 
   saveSession(data);
@@ -177,12 +184,23 @@ async function loadOrders(){
   }
 
   data.forEach(order=>{
+
    const card = document.createElement("div");
    card.className = "card order";
 
    const title = document.createElement("h3");
-   title.textContent = "Заказ №" + order.id;
+   title.textContent = "🚕 Заказ №" + order.id;
    card.appendChild(title);
+
+   const payment = document.createElement("p");
+   payment.className = "payment";
+
+   payment.textContent =
+    order.payment_method === "transfer"
+    ? "📱 Оплата: Переводом"
+    : "💵 Оплата: Наличными водителю";
+
+   card.appendChild(payment);
 
    [
     ["Имя",order.customer_name],
@@ -193,22 +211,24 @@ async function loadOrders(){
     ["Дата",new Date(order.created_at).toLocaleString("ru-RU")]
    ].forEach(([label,value])=>{
     const p = document.createElement("p");
-    p.textContent = label + ": " + value;
+    p.textContent = label + ": " + (value ?? "");
     card.appendChild(p);
    });
 
    const select = document.createElement("select");
 
    [
-    ["new","Новый"],
-    ["confirmed","Подтверждён"],
-    ["completed","Выполнен"],
-    ["cancelled","Отменён"]
+    ["new","🟡 Новый"],
+    ["confirmed","🟢 Подтверждён"],
+    ["completed","✅ Выполнен"],
+    ["cancelled","🔴 Отменён"]
    ].forEach(([value,label])=>{
     const option = document.createElement("option");
     option.value = value;
     option.textContent = label;
+
     if(order.status === value) option.selected = true;
+
     select.appendChild(option);
    });
 
@@ -218,6 +238,7 @@ async function loadOrders(){
 
    card.appendChild(select);
    card.appendChild(button);
+
    box.appendChild(card);
   });
 
@@ -256,22 +277,23 @@ async function updateStatus(id,status){
   alert("Ошибка: " + e.message);
  }
 }
-let notificationAudio = null;
 
 function unlockNotificationSound(){
  if(!notificationAudio){
   const AudioContext = window.AudioContext || window.webkitAudioContext;
+
   if(AudioContext){
    notificationAudio = new AudioContext();
   }
  }
+
  if(notificationAudio && notificationAudio.state === "suspended"){
   notificationAudio.resume();
  }
 }
 
-document.addEventListener("touchstart", unlockNotificationSound, {once:true});
-document.addEventListener("click", unlockNotificationSound, {once:true});
+document.addEventListener("touchstart",unlockNotificationSound,{once:true});
+document.addEventListener("click",unlockNotificationSound,{once:true});
 
 function playNotificationSound(){
  if(!notificationAudio) return;
@@ -290,12 +312,7 @@ function playNotificationSound(){
   oscillator.stop(notificationAudio.currentTime + 0.3);
  });
 }
- const audio = new Audio(
-  "https://actions.google.com/sounds/v1/alarms/beep_short.ogg"
- );
- audio.volume = 1;
- audio.play().catch(()=>{});
-}
+
 function startPolling(){
  if(pollTimer) clearInterval(pollTimer);
 
@@ -320,8 +337,9 @@ function startPolling(){
 
    if(knownOrderIds !== null &&
       ids.some(id=>!knownOrderIds.includes(id))){
+
     playNotificationSound();
-alert("🚕 Новый заказ!");
+    alert("🚕 Новый заказ!");
     loadOrders();
    }
 
@@ -335,9 +353,9 @@ alert("🚕 Новый заказ!");
 
 function signOut(){
  if(pollTimer) clearInterval(pollTimer);
+
  pollTimer = null;
  knownOrderIds = null;
-
  accessToken = "";
  refreshToken = "";
 
