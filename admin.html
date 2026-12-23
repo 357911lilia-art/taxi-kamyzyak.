@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админ-панель — Такси Камызяк</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f3f3;color:#222}
@@ -18,18 +17,15 @@ button:disabled{opacity:.6}
 .order{border-left:5px solid #ffcf24}
 .hidden{display:none}
 .payment{background:#fff5d5;padding:12px;border-radius:8px;font-weight:bold}
+.error{color:#d00000}
 </style>
 </head>
-
 <body>
-
 <header>
 <h2>🚕 Такси Камызяк</h2>
 <div>Панель администратора</div>
 </header>
-
 <main>
-
 <section class="card" id="login">
 <h3>Вход администратора</h3>
 <input id="email" type="email" placeholder="Электронная почта">
@@ -37,56 +33,47 @@ button:disabled{opacity:.6}
 <button id="loginButton" onclick="signIn()">Войти</button>
 <p id="loginMessage"></p>
 </section>
-
 <section id="dashboard" class="hidden">
-
 <div class="card">
 <h3>📋 Заказы</h3>
 <button onclick="loadOrders()">🔄 Обновить список</button>
 <button onclick="signOut()" style="background:#555">Выйти</button>
 <p id="message"></p>
 </div>
-
 <div id="orders"></div>
-
 </section>
-
 </main>
-
 <script>
 const SUPABASE_URL = "https://xemnbmzahapktlnwwwcf.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3b_uvd2w_5dJpjwRy";
-
+const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3b_Z_uvd2w_5dJpjwRy";
 let accessToken = localStorage.getItem("taxi_access_token") || "";
 let refreshToken = localStorage.getItem("taxi_refresh_token") || "";
 let pollTimer = null;
 let knownOrderIds = null;
 let notificationAudio = null;
-
 function saveSession(data){
  accessToken = data.access_token;
  refreshToken = data.refresh_token;
-
  localStorage.setItem("taxi_access_token",accessToken);
  localStorage.setItem("taxi_refresh_token",refreshToken);
 }
-
 function showDashboard(){
  document.getElementById("login").classList.add("hidden");
  document.getElementById("dashboard").classList.remove("hidden");
  loadOrders();
  startPolling();
 }
-
 async function signIn(){
  const email = document.getElementById("email").value.trim();
  const password = document.getElementById("password").value;
  const msg = document.getElementById("loginMessage");
- const loginButton = document.getElementById("loginButton");
-
+ const button = document.getElementById("loginButton");
+ if(!email || !password){
+  msg.textContent = "Введите почту и пароль.";
+  return;
+ }
  msg.textContent = "Входим...";
- loginButton.disabled = true;
-
+ button.disabled = true;
  try{
   const response = await fetch(
    SUPABASE_URL + "/auth/v1/token?grant_type=password",
@@ -99,28 +86,21 @@ async function signIn(){
     body:JSON.stringify({email,password})
    }
   );
-
   const data = await response.json();
-
   if(!response.ok){
-   throw new Error(data.msg || data.message || "Проверь почту и пароль");
+   throw new Error(data.msg || data.message || data.error_description || "Проверьте почту и пароль");
   }
-
   saveSession(data);
   showDashboard();
-
  }catch(e){
   msg.textContent = "Ошибка: " + e.message;
  }finally{
-  loginButton.disabled = false;
+  button.disabled = false;
  }
 }
-
 async function restoreSession(){
  if(!refreshToken) return;
-
  const msg = document.getElementById("loginMessage");
-
  try{
   const response = await fetch(
    SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
@@ -133,16 +113,12 @@ async function restoreSession(){
     body:JSON.stringify({refresh_token:refreshToken})
    }
   );
-
   const data = await response.json();
-
   if(!response.ok){
-   throw new Error("Сессия истекла");
+   throw new Error(data.message || "Сессия истекла");
   }
-
   saveSession(data);
   showDashboard();
-
  }catch(e){
   localStorage.removeItem("taxi_access_token");
   localStorage.removeItem("taxi_refresh_token");
@@ -151,13 +127,10 @@ async function restoreSession(){
   msg.textContent = "Сессия завершена. Войдите ещё раз.";
  }
 }
-
 async function loadOrders(){
  const box = document.getElementById("orders");
  const msg = document.getElementById("message");
-
  box.textContent = "Загружаем заказы...";
-
  try{
   const response = await fetch(
    SUPABASE_URL + "/rest/v1/taxi_orders?select=*&order=created_at.desc",
@@ -168,40 +141,29 @@ async function loadOrders(){
     }
    }
   );
-
   const data = await response.json();
-
   if(!response.ok){
-   throw new Error(data.message || "Не удалось загрузить заказы");
+   throw new Error(data.message || data.details || "Не удалось загрузить заказы");
   }
-
   box.innerHTML = "";
-
   if(!data.length){
    box.textContent = "Пока заказов нет.";
    msg.textContent = "Заказов: 0";
    return;
   }
-
   data.forEach(order=>{
-
    const card = document.createElement("div");
    card.className = "card order";
-
    const title = document.createElement("h3");
    title.textContent = "🚕 Заказ №" + order.id;
    card.appendChild(title);
-
    const payment = document.createElement("p");
    payment.className = "payment";
-
    payment.textContent =
     order.payment_method === "transfer"
     ? "📱 Оплата: Переводом"
     : "💵 Оплата: Наличными водителю";
-
    card.appendChild(payment);
-
    [
     ["Имя",order.customer_name],
     ["Телефон",order.phone],
@@ -214,9 +176,10 @@ async function loadOrders(){
     p.textContent = label + ": " + (value ?? "");
     card.appendChild(p);
    });
-
+   const statusText = document.createElement("p");
+   statusText.textContent = "Статус: " + (order.status || "new");
+   card.appendChild(statusText);
    const select = document.createElement("select");
-
    [
     ["new","🟡 Новый"],
     ["confirmed","🟢 Подтверждён"],
@@ -226,33 +189,25 @@ async function loadOrders(){
     const option = document.createElement("option");
     option.value = value;
     option.textContent = label;
-
-    if(order.status === value) option.selected = true;
-
+    if((order.status || "new") === value) option.selected = true;
     select.appendChild(option);
    });
-
    const button = document.createElement("button");
    button.textContent = "Сохранить статус";
    button.onclick = ()=>updateStatus(order.id,select.value);
-
    card.appendChild(select);
    card.appendChild(button);
-
    box.appendChild(card);
   });
-
   msg.textContent = "Заказов: " + data.length;
-
  }catch(e){
   box.textContent = "Ошибка: " + e.message;
  }
 }
-
 async function updateStatus(id,status){
  try{
   const response = await fetch(
-   SUPABASE_URL + "/rest/v1/taxi_orders?id=eq." + id,
+   SUPABASE_URL + "/rest/v1/taxi_orders?id=eq." + encodeURIComponent(id),
    {
     method:"PATCH",
     headers:{
@@ -264,60 +219,45 @@ async function updateStatus(id,status){
     body:JSON.stringify({status})
    }
   );
-
   if(!response.ok){
    const data = await response.json();
-   throw new Error(data.message || "Не удалось изменить статус");
+   throw new Error(data.message || data.details || "Не удалось изменить статус");
   }
-
   alert("Статус заказа изменён!");
   loadOrders();
-
  }catch(e){
   alert("Ошибка: " + e.message);
  }
 }
-
 function unlockNotificationSound(){
  if(!notificationAudio){
   const AudioContext = window.AudioContext || window.webkitAudioContext;
-
   if(AudioContext){
    notificationAudio = new AudioContext();
   }
  }
-
  if(notificationAudio && notificationAudio.state === "suspended"){
   notificationAudio.resume();
  }
 }
-
 document.addEventListener("touchstart",unlockNotificationSound,{once:true});
 document.addEventListener("click",unlockNotificationSound,{once:true});
-
 function playNotificationSound(){
  if(!notificationAudio) return;
-
  notificationAudio.resume().then(()=>{
   const oscillator = notificationAudio.createOscillator();
   const gain = notificationAudio.createGain();
-
   oscillator.connect(gain);
   gain.connect(notificationAudio.destination);
-
   oscillator.frequency.value = 880;
-  gain.gain.value = 0.5;
-
+  gain.gain.value = 0.3;
   oscillator.start();
   oscillator.stop(notificationAudio.currentTime + 0.3);
  });
 }
-
 function startPolling(){
  if(pollTimer) clearInterval(pollTimer);
-
  knownOrderIds = null;
-
  pollTimer = setInterval(async ()=>{
   try{
    const response = await fetch(
@@ -329,47 +269,35 @@ function startPolling(){
      }
     }
    );
-
    if(!response.ok) return;
-
    const orders = await response.json();
    const ids = orders.map(order=>order.id);
-
    if(knownOrderIds !== null &&
       ids.some(id=>!knownOrderIds.includes(id))){
-
     playNotificationSound();
     alert("🚕 Новый заказ!");
     loadOrders();
    }
-
    knownOrderIds = ids;
-
   }catch(e){
    console.log(e);
   }
  },15000);
 }
-
 function signOut(){
  if(pollTimer) clearInterval(pollTimer);
-
  pollTimer = null;
  knownOrderIds = null;
  accessToken = "";
  refreshToken = "";
-
  localStorage.removeItem("taxi_access_token");
  localStorage.removeItem("taxi_refresh_token");
-
  document.getElementById("dashboard").classList.add("hidden");
  document.getElementById("login").classList.remove("hidden");
  document.getElementById("password").value = "";
  document.getElementById("loginMessage").textContent = "";
 }
-
 restoreSession();
 </script>
-
 </body>
 </html>
