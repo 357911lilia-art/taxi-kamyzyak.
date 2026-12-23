@@ -256,7 +256,40 @@ async function updateStatus(id,status){
   alert("Ошибка: " + e.message);
  }
 }
+let notificationAudio = null;
+
+function unlockNotificationSound(){
+ if(!notificationAudio){
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if(AudioContext){
+   notificationAudio = new AudioContext();
+  }
+ }
+ if(notificationAudio && notificationAudio.state === "suspended"){
+  notificationAudio.resume();
+ }
+}
+
+document.addEventListener("touchstart", unlockNotificationSound, {once:true});
+document.addEventListener("click", unlockNotificationSound, {once:true});
+
 function playNotificationSound(){
+ if(!notificationAudio) return;
+
+ notificationAudio.resume().then(()=>{
+  const oscillator = notificationAudio.createOscillator();
+  const gain = notificationAudio.createGain();
+
+  oscillator.connect(gain);
+  gain.connect(notificationAudio.destination);
+
+  oscillator.frequency.value = 880;
+  gain.gain.value = 0.5;
+
+  oscillator.start();
+  oscillator.stop(notificationAudio.currentTime + 0.3);
+ });
+}
  const audio = new Audio(
   "https://actions.google.com/sounds/v1/alarms/beep_short.ogg"
  );
