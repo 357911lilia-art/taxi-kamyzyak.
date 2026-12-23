@@ -47,7 +47,8 @@ button{border:0;background:#e52323;color:white;font-weight:bold}
 <script>
 const SUPABASE_URL = "https://xemnbmzahapktlnwwwcf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3bZ_uvd2w_5dJpjwRy";
-let accessToken = "";
+let accessToken = localStorage.getItem("taxi_access_token") || "";
+let refreshToken = localStorage.getItem("taxi_refresh_token") || "";
 let pollTimer = null;
 let knownOrderIds = null;
 let audioCtx = null;
