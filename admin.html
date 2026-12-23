@@ -64,6 +64,18 @@ function showDashboard(){
  startPolling();
 }
 async function signIn(){
+ try {
+ const test = await fetch(SUPABASE_URL + "/auth/v1/settings", {
+  headers: {
+   "apikey": SUPABASE_KEY
+  }
+ });
+ const result = await test.text();
+ alert("Проверка ключа: HTTP " + test.status + "\n" + result);
+} catch(e) {
+ alert("Ошибка подключения: " + e.message);
+}
+return;
  const email = document.getElementById("email").value.trim();
  const password = document.getElementById("password").value;
  const msg = document.getElementById("loginMessage");
