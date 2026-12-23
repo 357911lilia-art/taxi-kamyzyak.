@@ -30,7 +30,7 @@ border-radius:10px;cursor:pointer;width:100%;margin-top:8px
 button:disabled{opacity:.6}
 .phone{text-align:center;font-size:21px;font-weight:bold;margin:28px 0}
 .phone a{color:#e52323;text-decoration:none}
-#message,#statusMessage{text-align:center;font-weight:bold;line-height:1.5}
+#message,#statusMessage{text-align:center;font-weight:bold;line-height:1.5;overflow-wrap:anywhere}
 .card{border:1px solid #ddd;border-radius:12px;padding:17px;margin-top:25px}
 .card h2{margin-top:0}
 footer{background:#222;color:white;text-align:center;padding:22px}
@@ -117,14 +117,58 @@ const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3b_uvd2w_5dJpjwRy";
 const form = document.getElementById("orderForm");
 const message = document.getElementById("message");
 const button = document.getElementById("submitBtn");
-
 const checkButton = document.getElementById("checkBtn");
 const output = document.getElementById("statusMessage");
 
 let checkingStatus = false;
+let automaticOrderTracking = false;
+
+async function readResponse(response){
+ const text = await response.text();
+
+ let result = null;
+
+ if(text){
+  try{
+   result = JSON.parse(text);
+  }catch{
+   result = text;
+  }
+ }
+
+ if(!response.ok){
+  const details = typeof result === "string"
+   ? result
+   : JSON.stringify(result);
+
+  throw new Error("HTTP " + response.status + ": " + details);
+ }
+
+ return result;
+}
+
+function getOrderId(result){
+ if(typeof result === "number" || typeof result === "string"){
+  return result;
+ }
+
+ if(Array.isArray(result) && result.length){
+  const item = result[0];
+  return typeof item === "object"
+   ? item.id || item.order_id
+   : item;
+ }
+
+ if(result && typeof result === "object"){
+  return result.id || result.order_id || result.create_taxi_order;
+ }
+
+ return null;
+}
 
 form.addEventListener("submit", async function(e){
  e.preventDefault();
+
  if(!form.reportValidity()) return;
 
  button.disabled = true;
@@ -134,44 +178,49 @@ form.addEventListener("submit", async function(e){
  const data = Object.fromEntries(new FormData(form).entries());
 
  try{
-  const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/create_taxi_order",{
-   method:"POST",
-   headers:{
-    "apikey":SUPABASE_KEY,
-    "Authorization":"Bearer "+SUPABASE_KEY,
-    "Content-Type":"application/json"
-   },
-   body:JSON.stringify({
-    p_customer_name:data.customer_name.trim(),
-    p_phone:data.phone.trim(),
-    p_pickup_address:data.pickup_address.trim(),
-    p_destination_address:data.destination_address.trim(),
-    p_payment_method:data.payment_method,
-    p_comment:data.comment.trim() || null
-   })
-  });
+  const response = await fetch(
+   SUPABASE_URL + "/rest/v1/rpc/create_taxi_order",
+   {
+    method:"POST",
+    headers:{
+     "apikey":SUPABASE_KEY,
+     "Authorization":"Bearer " + SUPABASE_KEY,
+     "Content-Type":"application/json"
+    },
+    body:JSON.stringify({
+     p_customer_name:data.customer_name.trim(),
+     p_phone:data.phone.trim(),
+     p_pickup_address:data.pickup_address.trim(),
+     p_destination_address:data.destination_address.trim(),
+     p_payment_method:data.payment_method,
+     p_comment:data.comment.trim() || null
+    })
+   }
+  );
 
-  const result = await response.json();
-  if(!response.ok) throw new Error(JSON.stringify(result));
+  const result = await readResponse(response);
+  const orderId = getOrderId(result);
 
-  const orderId = result;
-
-  message.style.color = "green";
-  message.textContent = "✅ Заявка отправлена! Ваш номер заказа: №" + orderId +
-   ". Сохраните его, чтобы проверять статус.";
+  if(orderId === null || orderId === undefined || orderId === ""){
+   throw new Error("Заказ мог сохраниться, но номер не получен. Проверьте админку перед повторной отправкой.");
+  }
 
   document.getElementById("checkOrderId").value = orderId;
   document.getElementById("checkPhone").value = data.phone.trim();
 
+  message.style.color = "green";
+  message.textContent = "✅ Заявка отправлена! Ваш номер заказа: №" +
+   orderId + ". Сохраните его для проверки статуса.";
+
   form.reset();
 
-  // Сразу проверяем статус нового заказа
+  automaticOrderTracking = true;
   checkStatus(true);
 
  }catch(error){
-  console.error(error);
+  console.error("Ошибка отправки заказа:",error);
   message.style.color = "#e52323";
-  message.textContent = "Не удалось отправить заявку. Позвоните: +7 929 742-30-31";
+  message.textContent = "Не удалось отправить заявку: " + error.message;
  }finally{
   button.disabled = false;
   button.textContent = "Заказать такси 🚕";
@@ -183,15 +232,9 @@ async function checkStatus(silent = false){
  const id = document.getElementById("checkOrderId").value.trim();
  const phone = document.getElementById("checkPhone").value.trim();
 
- if(!id || !phone){
-  if(!silent){
-   output.style.color = "#e52323";
-   output.textContent = "Введите номер заказа и телефон.";
-  }
-  return;
- }
-
+ if(!id || !phone) return;
  if(checkingStatus) return;
+
  checkingStatus = true;
 
  if(!silent){
@@ -201,61 +244,77 @@ async function checkStatus(silent = false){
  }
 
  try{
-  const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/check_taxi_order",{
-   method:"POST",
-   headers:{
-    "apikey":SUPABASE_KEY,
-    "Authorization":"Bearer "+SUPABASE_KEY,
-    "Content-Type":"application/json"
-   },
-   body:JSON.stringify({
-    p_order_id:Number(id),
-    p_phone:phone
-   })
-  });
+  const response = await fetch(
+   SUPABASE_URL + "/rest/v1/rpc/check_taxi_order",
+   {
+    method:"POST",
+    headers:{
+     "apikey":SUPABASE_KEY,
+     "Authorization":"Bearer " + SUPABASE_KEY,
+     "Content-Type":"application/json"
+    },
+    body:JSON.stringify({
+     p_order_id:Number(id),
+     p_phone:phone
+    })
+   }
+  );
 
-  const result = await response.json();
-  if(!response.ok) throw new Error("Ошибка проверки");
+  const result = await readResponse(response);
 
-  if(!result || result.length === 0){
+  const order = Array.isArray(result) ? result[0] : result;
+
+  if(!order){
    output.style.color = "#e52323";
    output.textContent = "Заказ не найден. Проверьте номер и телефон.";
-  }else{
-   const statuses = {
-    new:"🟡 Новый — ожидает подтверждения",
-    confirmed:"🟢 Подтверждён! Ваша поездка принята.",
-    completed:"✅ Поездка выполнена. Спасибо!",
-    cancelled:"🔴 Заказ отменён."
-   };
-
-   const status = result[0].order_status;
-
-   output.style.color = status === "cancelled" ? "#e52323" : "green";
-   output.textContent = (statuses[status] || "Статус: " + status) +
-    " · Обновлено автоматически";
+   return;
   }
 
+  const status = order.order_status;
+
+  const statuses = {
+   new:"🟡 Новый — ожидает подтверждения",
+   confirmed:"🟢 Подтверждён! Ваша поездка принята.",
+   completed:"✅ Поездка выполнена. Спасибо!",
+   cancelled:"🔴 Заказ отменён."
+  };
+
+  output.style.color = status === "cancelled" ? "#e52323" : "green";
+  output.textContent = statuses[status] || "Статус: " + status;
+
  }catch(error){
-  console.error(error);
+  console.error("Ошибка проверки статуса:",error);
+
   if(!silent){
    output.style.color = "#e52323";
-   output.textContent = "Не удалось проверить статус. Попробуйте позже.";
+   output.textContent = "Ошибка проверки: " + error.message;
   }
  }finally{
   checkingStatus = false;
+
   if(!silent){
    checkButton.disabled = false;
    checkButton.textContent = "Проверить статус";
-  } 
+  }
  }
 }
 
-// Автоматическая проверка каждые 5 секунд
+// Автоматически проверяем заказ каждые 5 секунд
 setInterval(function(){
- checkStatus(true);
+ if(automaticOrderTracking){
+  checkStatus(true);
+ }
 },5000);
 
-checkButton.addEventListener("click", function(){
+// При возвращении на вкладку проверяем статус сразу
+document.addEventListener("visibilitychange",function(){
+ if(!document.hidden && automaticOrderTracking){
+  checkStatus(true);
+ }
+});
+
+checkButton.addEventListener("click",function(){
+ automaticOrderTracking = true;
  checkStatus(false);
 });
 </script>
