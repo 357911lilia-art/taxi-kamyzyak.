@@ -256,7 +256,13 @@ async function updateStatus(id,status){
   alert("Ошибка: " + e.message);
  }
 }
-
+function playNotificationSound(){
+ const audio = new Audio(
+  "https://actions.google.com/sounds/v1/alarms/beep_short.ogg"
+ );
+ audio.volume = 1;
+ audio.play().catch(()=>{});
+}
 function startPolling(){
  if(pollTimer) clearInterval(pollTimer);
 
@@ -281,7 +287,8 @@ function startPolling(){
 
    if(knownOrderIds !== null &&
       ids.some(id=>!knownOrderIds.includes(id))){
-    alert("🚕 Новый заказ!");
+    playNotificationSound();
+alert("🚕 Новый заказ!");
     loadOrders();
    }
 
