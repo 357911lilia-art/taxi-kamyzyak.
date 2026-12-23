@@ -246,15 +246,13 @@ async function checkStatus(silent = false){
   if(!silent){
    checkButton.disabled = false;
    checkButton.textContent = "Проверить статус";
-  }
+  } 
  }
 }
 
 // Автоматическая проверка каждые 5 секунд
 setInterval(function(){
- if(!document.hidden){
-  checkStatus(true);
- }
+ checkStatus(true);
 },5000);
 
 checkButton.addEventListener("click", function(){
