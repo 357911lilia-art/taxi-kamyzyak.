@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -111,11 +112,16 @@ footer{background:#222;color:white;text-align:center;padding:22px}
 
 <script>
 const SUPABASE_URL = "https://xemnbmzahapktlnwwwcf.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3bZ_uvd2w_5dJpjwRy";
+const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3b_uvd2w_5dJpjwRy";
 
 const form = document.getElementById("orderForm");
 const message = document.getElementById("message");
 const button = document.getElementById("submitBtn");
+
+const checkButton = document.getElementById("checkBtn");
+const output = document.getElementById("statusMessage");
+
+let checkingStatus = false;
 
 form.addEventListener("submit", async function(e){
  e.preventDefault();
@@ -159,6 +165,9 @@ form.addEventListener("submit", async function(e){
 
   form.reset();
 
+  // Сразу проверяем статус нового заказа
+  checkStatus(true);
+
  }catch(error){
   console.error(error);
   message.style.color = "#e52323";
@@ -169,22 +178,27 @@ form.addEventListener("submit", async function(e){
  }
 });
 
-document.getElementById("checkBtn").addEventListener("click", async function(){
+async function checkStatus(silent = false){
 
  const id = document.getElementById("checkOrderId").value.trim();
  const phone = document.getElementById("checkPhone").value.trim();
- const output = document.getElementById("statusMessage");
- const checkButton = document.getElementById("checkBtn");
 
  if(!id || !phone){
-  output.style.color = "#e52323";
-  output.textContent = "Введите номер заказа и телефон.";
+  if(!silent){
+   output.style.color = "#e52323";
+   output.textContent = "Введите номер заказа и телефон.";
+  }
   return;
  }
 
- checkButton.disabled = true;
- checkButton.textContent = "Проверяем...";
- output.textContent = "";
+ if(checkingStatus) return;
+ checkingStatus = true;
+
+ if(!silent){
+  checkButton.disabled = true;
+  checkButton.textContent = "Проверяем...";
+  output.textContent = "";
+ }
 
  try{
   const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/check_taxi_order",{
@@ -214,18 +228,37 @@ document.getElementById("checkBtn").addEventListener("click", async function(){
     cancelled:"🔴 Заказ отменён."
    };
 
-   output.style.color = result[0].order_status === "cancelled" ? "#e52323" : "green";
-   output.textContent = statuses[result[0].order_status] || "Статус: " + result[0].order_status;
+   const status = result[0].order_status;
+
+   output.style.color = status === "cancelled" ? "#e52323" : "green";
+   output.textContent = (statuses[status] || "Статус: " + status) +
+    " · Обновлено автоматически";
   }
 
  }catch(error){
   console.error(error);
-  output.style.color = "#e52323";
-  output.textContent = "Не удалось проверить статус. Попробуйте позже.";
+  if(!silent){
+   output.style.color = "#e52323";
+   output.textContent = "Не удалось проверить статус. Попробуйте позже.";
+  }
  }finally{
-  checkButton.disabled = false;
-  checkButton.textContent = "Проверить статус";
+  checkingStatus = false;
+  if(!silent){
+   checkButton.disabled = false;
+   checkButton.textContent = "Проверить статус";
+  }
  }
+}
+
+// Автоматическая проверка каждые 5 секунд
+setInterval(function(){
+ if(!document.hidden){
+  checkStatus(true);
+ }
+},5000);
+
+checkButton.addEventListener("click", function(){
+ checkStatus(false);
 });
 </script>
 
