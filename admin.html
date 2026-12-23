@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админ-панель — Такси Камызяк</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f3f3;color:#222}
+header{background:#e52323;color:white;padding:20px;text-align:center}
+main{max-width:650px;margin:20px auto;padding:15px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
+input,button,select{width:100%;padding:13px;margin:7px 0;border-radius:7px;font-size:16px}
+input,select{border:1px solid #ccc}
+button{border:0;background:#e52323;color:white;font-weight:bold}
+.order{border-left:5px solid #ffcf24}
+.small{color:#666;font-size:13px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h2>🚕 Такси Камызяк</h2>
+<div>Панель администратора</div>
+</header>
+<main>
+<section class="card" id="login">
+<h3>Вход администратора</h3>
+<input id="email" type="email" placeholder="Электронная почта">
+<input id="password" type="password" placeholder="Пароль">
+<button onclick="signIn()">Войти</button>
+<p id="loginMessage"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="card">
+<h3>Заказы</h3>
+<button onclick="loadOrders()">Обновить список</button>
+<button onclick="signOut()" style="background:#555">Выйти</button>
+<p id="message"></p>
+</div>
+<div id="orders"></div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://xemnbmzahapktlnwwwcf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3bZ_uvd2w_5dJpjwRy";
+let accessToken = "";
+
+async function signIn(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("loginMessage");
+ msg.textContent="Входим...";
+ try{
+  const response=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{
+   method:"POST",
+   headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},
+   body:JSON.stringify({email,password})
+  });
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.msg||data.message||data.error_description||"Проверь почту и пароль");
+  accessToken=data.access_token;
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  loadOrders();
+ }catch(e){msg.textContent="Ошибка: "+e.message}
+}
+
+async function loadOrders(){
+ const box=document.getElementById("orders");
+ const msg=document.getElementById("message");
+ box.textContent="Загружаем заказы...";
+ try{
+  const response=await fetch(SUPABASE_URL+"/rest/v1/taxi_orders?select=*&order=created_at.desc",{
+   headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer "+accessToken}
+  });
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.message||"Не удалось загрузить заказы");
+  box.innerHTML="";
+  if(!data.length){box.textContent="Пока заказов нет.";return}
+  data.forEach(order=>{
+   const card=document.createElement("div");
+   card.className="card order";
+   const title=document.createElement("h3");
+   title.textContent="Заказ №"+order.id;
+   card.appendChild(title);
+   [
+    ["Имя",order.customer_name],
+    ["Телефон",order.phone],
+    ["Откуда",order.pickup_address],
+    ["Куда",order.destination_address],
+    ["Комментарий",order.comment||"Нет"],
+    ["Дата",new Date(order.created_at).toLocaleString("ru-RU")]
+   ].forEach(([label,value])=>{
+    const p=document.createElement("p");
+    p.textContent=label+": "+value;
+    card.appendChild(p);
+   });
+   const select=document.createElement("select");
+   [["new","Новый"],["confirmed","Подтверждён"],["completed","Выполнен"],["cancelled","Отменён"]].forEach(([value,label])=>{
+    const option=document.createElement("option");
+    option.value=value;option.textContent=label;
+    if(order.status===value)option.selected=true;
+    select.appendChild(option);
+   });
+   const button=document.createElement("button");
+   button.textContent="Сохранить статус";
+   button.onclick=()=>updateStatus(order.id,select.value);
+   card.appendChild(select);
+   card.appendChild(button);
+   box.appendChild(card);
+  });
+  msg.textContent="Заказов: "+data.length;
+ }catch(e){box.textContent="Ошибка: "+e.message}
+}
+
+async function updateStatus(id,status){
+ try{
+  const response=await fetch(SUPABASE_URL+"/rest/v1/taxi_orders?id=eq."+id,{
+   method:"PATCH",
+   headers:{
+    "apikey":SUPABASE_KEY,
+    "Authorization":"Bearer "+accessToken,
+    "Content-Type":"application/json",
+    "Prefer":"return=minimal"
+   },
+   body:JSON.stringify({status})
+  });
+  if(!response.ok){
+   const data=await response.json();
+   throw new Error(data.message||"Не удалось изменить статус");
+  }
+  alert("Статус заказа изменён!");
+  loadOrders();
+ }catch(e){alert("Ошибка: "+e.message)}
+}
+
+function signOut(){
+ accessToken="";
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("login").classList.remove("hidden");
+ document.getElementById("password").value="";
+}
+</script>
+</body>
+</html>
