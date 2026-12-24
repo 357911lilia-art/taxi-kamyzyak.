@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -6,256 +5,124 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#111111">
 <title>Такси Камызяк — Заказать такси</title>
-
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#101010;
- color:#fff;
-}
-header{
- background:#171717;
- text-align:center;
- padding:25px 15px;
- border-bottom:3px solid #e52323;
-}
-header h1{
- margin:0;
- font-size:27px;
- font-weight:900;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#101010;color:#fff}
+header{background:#171717;text-align:center;padding:25px 15px;border-bottom:3px solid #e52323}
+header h1{margin:0;font-size:27px;font-weight:900}
 header p{color:#ccc;margin:9px 0 0}
-.hero{
- background:linear-gradient(120deg,#242424,#111);
- padding:25px 15px;
- text-align:center;
- border-bottom:1px solid #333;
-}
+.hero{background:linear-gradient(120deg,#242424,#111);padding:25px 15px;text-align:center;border-bottom:1px solid #333}
 .hero h2{color:#ffcf24;margin:0 0 10px}
 .hero p{color:#ccc;margin:0;line-height:1.5}
 main{max-width:650px;margin:auto;padding:20px 15px}
 h2.section-title{font-size:23px;margin:12px 0 18px}
 form{display:grid;gap:16px}
 label{font-weight:bold;font-size:14px;color:#eee}
-input,textarea,select{
- display:block;
- width:100%;
- padding:15px;
- border:1px solid #444;
- border-radius:11px;
- font-size:16px;
- margin-top:7px;
- background:#202020;
- color:white;
-}
+input,textarea,select{display:block;width:100%;padding:15px;border:1px solid #444;border-radius:11px;font-size:16px;margin-top:7px;background:#202020;color:white}
 textarea{min-height:85px;resize:vertical}
 input::placeholder,textarea::placeholder{color:#999}
-button{
- background:#e52323;
- color:white;
- border:0;
- padding:16px;
- font-size:17px;
- font-weight:bold;
- border-radius:11px;
- cursor:pointer;
- width:100%;
- margin-top:8px;
-}
+button{background:#e52323;color:white;border:0;padding:16px;font-size:17px;font-weight:bold;border-radius:11px;cursor:pointer;width:100%;margin-top:8px}
 button:disabled{opacity:.55;cursor:not-allowed}
-#carGrid{
- display:grid;
- grid-template-columns:1fr;
- gap:16px;
-}
-.car-card{
- display:block;
- position:relative;
- overflow:hidden;
- padding:0;
- margin:0;
- text-align:left;
- background:#202020;
- border:2px solid #393939;
- border-radius:15px;
- transition:.2s;
-}
-.car-card.selected{
- border:3px solid #ffcf24;
- box-shadow:0 0 15px #ffcf2440;
-}
+#carGrid{display:grid;grid-template-columns:1fr;gap:16px}
+.car-card{display:block;position:relative;overflow:hidden;padding:0;margin:0;text-align:left;background:#202020;border:2px solid #393939;border-radius:15px;transition:.2s}
+.car-card.selected{border:3px solid #ffcf24;box-shadow:0 0 15px #ffcf2440}
 .car-card:disabled{opacity:.75}
-.car-photo{
- width:100%;
- height:205px;
- object-fit:cover;
- display:block;
- background:#292929;
-}
-.car-status{
- position:absolute;
- top:12px;
- right:12px;
- padding:9px 13px;
- border-radius:8px;
- font-size:12px;
- font-weight:900;
- letter-spacing:.5px;
- color:white;
-}
+.car-photo{width:100%;height:205px;object-fit:cover;display:block;background:#292929}
+.car-status{position:absolute;top:12px;right:12px;padding:9px 13px;border-radius:8px;font-size:12px;font-weight:900;letter-spacing:.5px;color:white}
 .car-status.free{background:#159447}
 .car-status.busy{background:#d92323}
 .car-info{padding:14px 15px 16px}
 .car-name{font-size:18px;font-weight:900;margin-bottom:6px}
 .car-number{font-size:14px;color:#bbb}
-.car-choice{
- display:block;
- margin-top:12px;
- color:#ffcf24;
- font-size:13px;
- font-weight:bold;
-}
+.car-choice{display:block;margin-top:12px;color:#ffcf24;font-size:13px;font-weight:bold}
 .car-card.busy .car-choice{color:#ff7777}
-#carMessage,#message,#statusMessage{
- text-align:center;
- font-weight:bold;
- line-height:1.5;
- overflow-wrap:anywhere;
-}
-.card{
- background:#1b1b1b;
- border:1px solid #393939;
- border-radius:14px;
- padding:18px;
- margin-top:28px;
-}
+#carMessage,#message,#statusMessage{text-align:center;font-weight:bold;line-height:1.5;overflow-wrap:anywhere}
+.card{background:#1b1b1b;border:1px solid #393939;border-radius:14px;padding:18px;margin-top:28px}
 .card h2{margin-top:0;color:#ffcf24}
-.phone{
- text-align:center;
- font-size:21px;
- font-weight:bold;
- margin:28px 0;
-}
+.phone{text-align:center;font-size:21px;font-weight:bold;margin:28px 0}
 .phone a{color:#ffcf24;text-decoration:none}
-footer{
- background:#080808;
- color:#aaa;
- text-align:center;
- padding:22px;
- border-top:1px solid #333;
-}
+footer{background:#080808;color:#aaa;text-align:center;padding:22px;border-top:1px solid #333}
 .small-note{color:#aaa;font-size:13px;line-height:1.5}
 @media(min-width:520px){
- #carGrid{grid-template-columns:1fr 1fr}
- .car-photo{height:170px}
+#carGrid{grid-template-columns:1fr 1fr}
+.car-photo{height:170px}
 }
 </style>
 </head>
-
 <body>
-
 <header>
 <h1>🚕 ТАКСИ КАМЫЗЯК</h1>
 <p>Быстро. Удобно. Надёжно.</p>
 </header>
-
 <section class="hero">
 <h2>Закажите такси онлайн</h2>
 <p>Выберите свободную машину и оставьте заявку.<br>
 Мы отправим её выбранному водителю.</p>
 </section>
-
 <main>
-
 <h2 class="section-title">Выберите автомобиль</h2>
-
-<div id="carGrid">
-<p>Загружаем автомобили...</p>
-</div>
-
+<div id="carGrid"><p>Загружаем автомобили...</p></div>
 <p id="carMessage" aria-live="polite"></p>
-
 <form id="orderForm">
-
 <input type="hidden" name="car_id" id="carSelect">
-
 <label>Ваше имя
 <input name="customer_name" required placeholder="Как вас зовут?">
 </label>
-
 <label>Номер телефона
 <input name="phone" type="tel" required placeholder="+7 999 123-45-67">
 </label>
-
 <label>Откуда забрать
 <input name="pickup_address" required placeholder="Адрес подачи">
 </label>
-
 <label>Куда доставить
 <input name="destination_address" required placeholder="Адрес назначения">
 </label>
-
 <label>Способ оплаты
 <select name="payment_method" required>
 <option value="cash">💵 Наличными водителю</option>
 <option value="transfer">📱 Переводом</option>
 </select>
 </label>
-
 <label>Комментарий
 <textarea name="comment" placeholder="Дополнительная информация"></textarea>
 </label>
-
 <button id="submitBtn" type="submit">Заказать такси 🚕</button>
 <p id="message" aria-live="polite"></p>
-
 </form>
-
 <section class="card">
 <h2>🔎 Проверить статус заказа</h2>
 <p class="small-note">Введите номер заказа и телефон, указанный при оформлении.</p>
-
 <label>Номер заказа
 <input id="checkOrderId" type="number" min="1" placeholder="Например, 15">
 </label>
-
 <label>Ваш телефон
 <input id="checkPhone" type="tel" placeholder="+7 999 123-45-67">
 </label>
-
 <button id="checkBtn" type="button">Проверить статус</button>
 <p id="statusMessage" aria-live="polite"></p>
 </section>
-
-<div class="phone">
-📞 <a href="tel:+79297423031">+7 929 742-30-31</a>
-</div>
-
+<div class="phone">📞 <a href="tel:+79297423031">+7 929 742-30-31</a></div>
 </main>
-
 <footer>© 2026 Такси Камызяк</footer>
-
 <script>
-const SUPABASE_URL = "https://xemnbmzahapktlnwwwcf.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3bZ_uvd2w_5dJpjwRy";
+ const SUPABASE_URL="https://xemnbmzahapktlnwwwcf.supabase.co";
+const SUPABASE_KEY="sb_publishable_Bdi-7Yb54RwPK3bZ_uvd2w_5dJpjwRy";
 
-const form = document.getElementById("orderForm");
-const message = document.getElementById("message");
-const submitBtn = document.getElementById("submitBtn");
-const checkButton = document.getElementById("checkBtn");
-const output = document.getElementById("statusMessage");
-const carSelect = document.getElementById("carSelect");
-const carGrid = document.getElementById("carGrid");
-const carMessage = document.getElementById("carMessage");
+const form=document.getElementById("orderForm");
+const message=document.getElementById("message");
+const submitBtn=document.getElementById("submitBtn");
+const checkButton=document.getElementById("checkBtn");
+const output=document.getElementById("statusMessage");
+const carSelect=document.getElementById("carSelect");
+const carGrid=document.getElementById("carGrid");
+const carMessage=document.getElementById("carMessage");
 
-let checkingStatus = false;
-let automaticOrderTracking = false;
-let selectedCarId = "";
+let checkingStatus=false;
+let automaticOrderTracking=false;
+let selectedCarId="";
 
-const carPhotos = {
- 1:"car1.jpg",
+const carPhotos={
+ 1:"65C7F7C9-B26E-4307-837E-640ECECCE227.png",
  2:"https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900",
  3:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=900",
  4:"https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=900",
@@ -273,77 +140,49 @@ function headers(){
 async function readResponse(response){
  const text=await response.text();
  let result=null;
-
  if(text){
   try{result=JSON.parse(text)}
   catch{result=text}
  }
-
  if(!response.ok){
-  throw new Error(
-   "HTTP "+response.status+": "+
-   (typeof result==="string"?result:JSON.stringify(result))
-  );
+  throw new Error("HTTP "+response.status+": "+
+   (typeof result==="string"?result:JSON.stringify(result)));
  }
  return result;
 }
 
 function carName(car){
- if(car.car_name && car.car_name.trim()){
-  return car.car_name;
- }
- if(Number(car.car_number)===1){
-  return "Шкода Октавия A7";
- }
+ if(car.car_name&&car.car_name.trim())return car.car_name;
+ if(Number(car.car_number)===1)return "Шкода Октавия A7";
  return "Автомобиль №"+car.car_number;
 }
 
 function carPlate(car){
- if(Number(car.car_number)===1){
-  return "О 644НТ 30";
- }
- return "";
+ return Number(car.car_number)===1?"О 644НТ 30":"";
 }
 
 function selectCar(id){
  selectedCarId=String(id);
  carSelect.value=selectedCarId;
-
  document.querySelectorAll(".car-card").forEach(card=>{
-  card.classList.toggle(
-   "selected",
-   card.dataset.id===selectedCarId
-  );
+  card.classList.toggle("selected",card.dataset.id===selectedCarId);
  });
-
  carMessage.style.color="#ffcf24";
  carMessage.textContent="Выбрана машина. Заполните форму заказа.";
 }
 
 async function loadCars(){
  const previous=selectedCarId;
-
  carGrid.innerHTML="<p>Загружаем автомобили...</p>";
  carMessage.textContent="";
-
  try{
   const response=await fetch(
    SUPABASE_URL+"/rest/v1/rpc/get_cars_status",
-   {
-    method:"POST",
-    headers:headers(),
-    body:JSON.stringify({})
-   }
+   {method:"POST",headers:headers(),body:JSON.stringify({})}
   );
-
   const cars=await readResponse(response);
-
-  if(!Array.isArray(cars)){
-   throw new Error("Неверный формат списка машин");
-  }
-
+  if(!Array.isArray(cars))throw new Error("Неверный формат списка машин");
   carGrid.innerHTML="";
-
   if(cars.length===0){
    carGrid.innerHTML="<p>Автомобили пока не добавлены.</p>";
    return;
@@ -352,7 +191,6 @@ async function loadCars(){
   cars.forEach(car=>{
    const free=car.is_available===true;
    const card=document.createElement("button");
-
    card.type="button";
    card.className="car-card"+(free?"":" busy");
    card.dataset.id=String(car.car_id);
@@ -369,7 +207,6 @@ async function loadCars(){
    img.src=photo;
    img.alt=carName(car);
    img.loading="lazy";
-
    img.onerror=function(){
     this.onerror=null;
     this.src=carPhotos[2];
@@ -385,8 +222,8 @@ async function loadCars(){
    const number=document.createElement("div");
    number.className="car-number";
    number.textContent=carPlate(car)
-    ? "Госномер: "+carPlate(car)
-    : "Машина №"+car.car_number;
+    ?"Госномер: "+carPlate(car)
+    :"Машина №"+car.car_number;
 
    const choice=document.createElement("span");
    choice.className="car-choice";
@@ -405,15 +242,13 @@ async function loadCars(){
    if(free){
     card.addEventListener("click",()=>selectCar(car.car_id));
    }
-
    carGrid.appendChild(card);
   });
 
   if(previous){
    const stillFree=cars.some(
-    car=>String(car.car_id)===previous && car.is_available===true
+    car=>String(car.car_id)===previous&&car.is_available===true
    );
-
    if(stillFree){
     selectCar(previous);
    }else{
@@ -428,7 +263,6 @@ async function loadCars(){
    carMessage.style.color="#ff7777";
    carMessage.textContent="Все машины сейчас заняты. Попробуйте позже.";
   }
-
  }catch(error){
   console.error(error);
   carGrid.innerHTML="<p>Не удалось загрузить автомобили.</p>";
@@ -438,21 +272,16 @@ async function loadCars(){
 }
 
 function getOrderId(result){
- if(typeof result==="number"||typeof result==="string"){
-  return result;
- }
+ if(typeof result==="number"||typeof result==="string")return result;
  if(Array.isArray(result)&&result.length){
   const item=result[0];
-  return typeof item==="object"
-   ?item.id||item.order_id
-   :item;
+  return typeof item==="object"?item.id||item.order_id:item;
  }
  if(result&&typeof result==="object"){
   return result.id||result.order_id||result.create_taxi_order;
  }
  return null;
 }
-
 form.addEventListener("submit",async function(e){
  e.preventDefault();
 
@@ -499,8 +328,7 @@ form.addEventListener("submit",async function(e){
   document.getElementById("checkPhone").value=data.phone.trim();
 
   message.style.color="#42d477";
-  message.textContent=
-   "✅ Заявка отправлена! Номер заказа: №"+orderId+
+  message.textContent="✅ Заявка отправлена! Номер заказа: №"+orderId+
    ". Ожидайте подтверждения выбранного водителя.";
 
   form.reset();
@@ -566,8 +394,7 @@ async function checkStatus(silent=false){
    cancelled:"🔴 Водитель отказал в поездке."
   };
 
-  output.style.color=
-   status==="cancelled"?"#ff7777":"#42d477";
+  output.style.color=status==="cancelled"?"#ff7777":"#42d477";
   output.textContent=statuses[status]||"Статус: "+status;
 
  }catch(error){
@@ -578,7 +405,6 @@ async function checkStatus(silent=false){
   }
  }finally{
   checkingStatus=false;
-
   if(!silent){
    checkButton.disabled=false;
    checkButton.textContent="Проверить статус";
@@ -587,15 +413,11 @@ async function checkStatus(silent=false){
 }
 
 setInterval(function(){
- if(automaticOrderTracking){
-  checkStatus(true);
- }
+ if(automaticOrderTracking)checkStatus(true);
 },5000);
 
 document.addEventListener("visibilitychange",function(){
- if(!document.hidden&&automaticOrderTracking){
-  checkStatus(true);
- }
+ if(!document.hidden&&automaticOrderTracking)checkStatus(true);
 });
 
 checkButton.addEventListener("click",function(){
@@ -605,6 +427,5 @@ checkButton.addEventListener("click",function(){
 
 loadCars();
 </script>
-
 </body>
 </html>
