@@ -30,7 +30,9 @@ border-radius:10px;cursor:pointer;width:100%;margin-top:8px
 button:disabled{opacity:.6}
 .phone{text-align:center;font-size:21px;font-weight:bold;margin:28px 0}
 .phone a{color:#e52323;text-decoration:none}
-#message,#statusMessage{text-align:center;font-weight:bold;line-height:1.5;overflow-wrap:anywhere}
+#message,#statusMessage,#carMessage{
+text-align:center;font-weight:bold;line-height:1.5;overflow-wrap:anywhere
+}
 .card{border:1px solid #ddd;border-radius:12px;padding:17px;margin-top:25px}
 .card h2{margin-top:0}
 footer{background:#222;color:white;text-align:center;padding:22px}
@@ -69,6 +71,15 @@ footer{background:#222;color:white;text-align:center;padding:22px}
 <label>Куда доставить
 <input name="destination_address" required placeholder="Адрес назначения">
 </label>
+
+<label>Выберите свободную машину
+<select name="car_id" id="carSelect" required>
+<option value="">Загружаем машины...</option>
+</select>
+</label>
+
+<button type="button" id="refreshCars">Обновить список машин</button>
+<p id="carMessage" aria-live="polite"></p>
 
 <label>Способ оплаты
 <select name="payment_method" required>
@@ -118,33 +129,110 @@ const message = document.getElementById("message");
 const button = document.getElementById("submitBtn");
 const checkButton = document.getElementById("checkBtn");
 const output = document.getElementById("statusMessage");
+const carSelect = document.getElementById("carSelect");
+const carMessage = document.getElementById("carMessage");
 
 let checkingStatus = false;
 let automaticOrderTracking = false;
 
 async function readResponse(response){
  const text = await response.text();
-
  let result = null;
 
  if(text){
-  try{
-   result = JSON.parse(text);
-  }catch{
-   result = text;
-  }
+  try{result = JSON.parse(text);}
+  catch{result = text;}
  }
 
  if(!response.ok){
   const details = typeof result === "string"
    ? result
    : JSON.stringify(result);
-
   throw new Error("HTTP " + response.status + ": " + details);
  }
 
  return result;
 }
+
+function headers(){
+ return {
+  "apikey":SUPABASE_KEY,
+  "Authorization":"Bearer " + SUPABASE_KEY,
+  "Content-Type":"application/json"
+ };
+}
+
+async function loadAvailableCars(){
+ const previousValue = carSelect.value;
+
+ carSelect.disabled = true;
+ carSelect.innerHTML = '<option value="">Загружаем машины...</option>';
+ carMessage.textContent = "";
+
+ try{
+  const response = await fetch(
+   SUPABASE_URL + "/rest/v1/rpc/get_available_cars",
+   {
+    method:"POST",
+    headers:headers(),
+    body:JSON.stringify({})
+   }
+  );
+
+  const cars = await readResponse(response);
+
+  carSelect.innerHTML = "";
+
+  if(!Array.isArray(cars) || cars.length === 0){
+   carSelect.innerHTML =
+    '<option value="">Сейчас нет свободных машин</option>';
+   carMessage.style.color = "#e52323";
+   carMessage.textContent =
+    "Все машины заняты или ожидают ответа по заявке.";
+   return;
+  }
+
+  carSelect.innerHTML =
+   '<option value="">Выберите машину</option>';
+
+  cars.forEach(car => {
+   const option = document.createElement("option");
+   option.value = car.car_id;
+
+   option.textContent =
+    "Машина №" + car.car_number +
+    (car.car_name ? " — " + car.car_name : "");
+
+   carSelect.appendChild(option);
+  });
+
+  if(previousValue){
+   const stillAvailable = Array.from(carSelect.options)
+    .some(option => option.value === previousValue);
+
+   if(stillAvailable){
+    carSelect.value = previousValue;
+   }
+  }
+
+  carMessage.style.color = "green";
+  carMessage.textContent =
+   "Свободных машин: " + cars.length;
+
+ }catch(error){
+  console.error(error);
+  carSelect.innerHTML =
+   '<option value="">Не удалось загрузить машины</option>';
+  carMessage.style.color = "#e52323";
+  carMessage.textContent =
+   "Ошибка загрузки машин: " + error.message;
+ }finally{
+  carSelect.disabled = false;
+ }
+}
+
+document.getElementById("refreshCars")
+ .addEventListener("click",loadAvailableCars);
 
 function getOrderId(result){
  if(typeof result === "number" || typeof result === "string"){
@@ -165,10 +253,16 @@ function getOrderId(result){
  return null;
 }
 
-form.addEventListener("submit", async function(e){
+form.addEventListener("submit",async function(e){
  e.preventDefault();
 
  if(!form.reportValidity()) return;
+
+ if(!carSelect.value){
+  message.style.color = "#e52323";
+  message.textContent = "Сначала выберите свободную машину.";
+  return;
+ }
 
  button.disabled = true;
  button.textContent = "Отправляем заявку...";
@@ -181,18 +275,15 @@ form.addEventListener("submit", async function(e){
    SUPABASE_URL + "/rest/v1/rpc/create_taxi_order",
    {
     method:"POST",
-    headers:{
-     "apikey":SUPABASE_KEY,
-  
-     "Content-Type":"application/json"
-    },
+    headers:headers(),
     body:JSON.stringify({
      p_customer_name:data.customer_name.trim(),
      p_phone:data.phone.trim(),
      p_pickup_address:data.pickup_address.trim(),
      p_destination_address:data.destination_address.trim(),
-     p_payment_method:data.payment_method,
-     p_comment:data.comment.trim() || null
+     p_comment:data.comment.trim() || null,
+     p_car_id:Number(data.car_id),
+     p_payment_method:data.payment_method
     })
    }
   );
@@ -208,18 +299,21 @@ form.addEventListener("submit", async function(e){
   document.getElementById("checkPhone").value = data.phone.trim();
 
   message.style.color = "green";
-  message.textContent = "✅ Заявка отправлена! Ваш номер заказа: №" +
-   orderId + ". Сохраните его для проверки статуса.";
+  message.textContent =
+   "✅ Заявка отправлена! Номер заказа: №" + orderId +
+   ". Ожидайте ответа выбранного водителя.";
 
   form.reset();
 
   automaticOrderTracking = true;
+  await loadAvailableCars();
   checkStatus(true);
 
  }catch(error){
   console.error("Ошибка отправки заказа:",error);
   message.style.color = "#e52323";
-  message.textContent = "Не удалось отправить заявку: " + error.message;
+  message.textContent =
+   "Не удалось отправить заявку: " + error.message;
  }finally{
   button.disabled = false;
   button.textContent = "Заказать такси 🚕";
@@ -227,12 +321,10 @@ form.addEventListener("submit", async function(e){
 });
 
 async function checkStatus(silent = false){
-
  const id = document.getElementById("checkOrderId").value.trim();
  const phone = document.getElementById("checkPhone").value.trim();
 
- if(!id || !phone) return;
- if(checkingStatus) return;
+ if(!id || !phone || checkingStatus) return;
 
  checkingStatus = true;
 
@@ -247,11 +339,7 @@ async function checkStatus(silent = false){
    SUPABASE_URL + "/rest/v1/rpc/check_taxi_order",
    {
     method:"POST",
-    headers:{
-     "apikey":SUPABASE_KEY,
-     "Authorization":"Bearer " + SUPABASE_KEY,
-     "Content-Type":"application/json"
-    },
+    headers:headers(),
     body:JSON.stringify({
      p_order_id:Number(id),
      p_phone:phone
@@ -260,7 +348,6 @@ async function checkStatus(silent = false){
   );
 
   const result = await readResponse(response);
-
   const order = Array.isArray(result) ? result[0] : result;
 
   if(!order){
@@ -272,8 +359,8 @@ async function checkStatus(silent = false){
   const status = order.order_status;
 
   const statuses = {
-   new:"🟡 Новый — ожидает подтверждения",
-   confirmed:"🟢 Подтверждён! Ваша поездка принята.",
+   new:"🟡 Заявка отправлена. Ожидаем ответ водителя.",
+   confirmed:"🟢 Поездка подтверждена!",
    completed:"✅ Поездка выполнена. Спасибо!",
    cancelled:"🔴 Заказ отменён."
   };
@@ -298,14 +385,12 @@ async function checkStatus(silent = false){
  }
 }
 
-// Автоматически проверяем заказ каждые 5 секунд
 setInterval(function(){
  if(automaticOrderTracking){
   checkStatus(true);
  }
 },5000);
 
-// При возвращении на вкладку проверяем статус сразу
 document.addEventListener("visibilitychange",function(){
  if(!document.hidden && automaticOrderTracking){
   checkStatus(true);
@@ -316,6 +401,8 @@ checkButton.addEventListener("click",function(){
  automaticOrderTracking = true;
  checkStatus(false);
 });
+
+loadAvailableCars();
 </script>
 
 </body>
