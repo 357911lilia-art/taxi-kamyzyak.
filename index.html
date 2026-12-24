@@ -4,38 +4,153 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#e52323">
+<meta name="theme-color" content="#111111">
 <title>Такси Камызяк — Заказать такси</title>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#fff;color:#222}
-header{background:#e52323;color:white;text-align:center;padding:28px 15px}
-header h1{margin:0;font-size:30px;font-weight:900}
-.hero{background:#ffcf24;padding:30px 15px;text-align:center}
-main{max-width:500px;margin:auto;padding:22px}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#101010;
+ color:#fff;
+}
+header{
+ background:#171717;
+ text-align:center;
+ padding:25px 15px;
+ border-bottom:3px solid #e52323;
+}
+header h1{
+ margin:0;
+ font-size:27px;
+ font-weight:900;
+}
+header p{color:#ccc;margin:9px 0 0}
+.hero{
+ background:linear-gradient(120deg,#242424,#111);
+ padding:25px 15px;
+ text-align:center;
+ border-bottom:1px solid #333;
+}
+.hero h2{color:#ffcf24;margin:0 0 10px}
+.hero p{color:#ccc;margin:0;line-height:1.5}
+main{max-width:650px;margin:auto;padding:20px 15px}
+h2.section-title{font-size:23px;margin:12px 0 18px}
 form{display:grid;gap:16px}
-label{font-weight:bold;font-size:14px}
+label{font-weight:bold;font-size:14px;color:#eee}
 input,textarea,select{
-display:block;width:100%;padding:15px;
-border:1px solid #ccc;border-radius:10px;
-font-size:16px;margin-top:7px;background:white
+ display:block;
+ width:100%;
+ padding:15px;
+ border:1px solid #444;
+ border-radius:11px;
+ font-size:16px;
+ margin-top:7px;
+ background:#202020;
+ color:white;
 }
 textarea{min-height:85px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#999}
 button{
-background:#e52323;color:white;border:0;
-padding:16px;font-size:17px;font-weight:bold;
-border-radius:10px;cursor:pointer;width:100%;margin-top:8px
+ background:#e52323;
+ color:white;
+ border:0;
+ padding:16px;
+ font-size:17px;
+ font-weight:bold;
+ border-radius:11px;
+ cursor:pointer;
+ width:100%;
+ margin-top:8px;
 }
-button:disabled{opacity:.6}
-.phone{text-align:center;font-size:21px;font-weight:bold;margin:28px 0}
-.phone a{color:#e52323;text-decoration:none}
-#message,#statusMessage,#carMessage{
-text-align:center;font-weight:bold;line-height:1.5;overflow-wrap:anywhere
+button:disabled{opacity:.55;cursor:not-allowed}
+#carGrid{
+ display:grid;
+ grid-template-columns:1fr;
+ gap:16px;
 }
-.card{border:1px solid #ddd;border-radius:12px;padding:17px;margin-top:25px}
-.card h2{margin-top:0}
-footer{background:#222;color:white;text-align:center;padding:22px}
+.car-card{
+ display:block;
+ position:relative;
+ overflow:hidden;
+ padding:0;
+ margin:0;
+ text-align:left;
+ background:#202020;
+ border:2px solid #393939;
+ border-radius:15px;
+ transition:.2s;
+}
+.car-card.selected{
+ border:3px solid #ffcf24;
+ box-shadow:0 0 15px #ffcf2440;
+}
+.car-card:disabled{opacity:.75}
+.car-photo{
+ width:100%;
+ height:205px;
+ object-fit:cover;
+ display:block;
+ background:#292929;
+}
+.car-status{
+ position:absolute;
+ top:12px;
+ right:12px;
+ padding:9px 13px;
+ border-radius:8px;
+ font-size:12px;
+ font-weight:900;
+ letter-spacing:.5px;
+ color:white;
+}
+.car-status.free{background:#159447}
+.car-status.busy{background:#d92323}
+.car-info{padding:14px 15px 16px}
+.car-name{font-size:18px;font-weight:900;margin-bottom:6px}
+.car-number{font-size:14px;color:#bbb}
+.car-choice{
+ display:block;
+ margin-top:12px;
+ color:#ffcf24;
+ font-size:13px;
+ font-weight:bold;
+}
+.car-card.busy .car-choice{color:#ff7777}
+#carMessage,#message,#statusMessage{
+ text-align:center;
+ font-weight:bold;
+ line-height:1.5;
+ overflow-wrap:anywhere;
+}
+.card{
+ background:#1b1b1b;
+ border:1px solid #393939;
+ border-radius:14px;
+ padding:18px;
+ margin-top:28px;
+}
+.card h2{margin-top:0;color:#ffcf24}
+.phone{
+ text-align:center;
+ font-size:21px;
+ font-weight:bold;
+ margin:28px 0;
+}
+.phone a{color:#ffcf24;text-decoration:none}
+footer{
+ background:#080808;
+ color:#aaa;
+ text-align:center;
+ padding:22px;
+ border-top:1px solid #333;
+}
+.small-note{color:#aaa;font-size:13px;line-height:1.5}
+@media(min-width:520px){
+ #carGrid{grid-template-columns:1fr 1fr}
+ .car-photo{height:170px}
+}
 </style>
 </head>
 
@@ -48,13 +163,23 @@ footer{background:#222;color:white;text-align:center;padding:22px}
 
 <section class="hero">
 <h2>Закажите такси онлайн</h2>
-<p>Оставьте заявку — мы свяжемся с вами для подтверждения поездки.</p>
+<p>Выберите свободную машину и оставьте заявку.<br>
+Мы отправим её выбранному водителю.</p>
 </section>
 
 <main>
-<h2>Заказ поездки</h2>
+
+<h2 class="section-title">Выберите автомобиль</h2>
+
+<div id="carGrid">
+<p>Загружаем автомобили...</p>
+</div>
+
+<p id="carMessage" aria-live="polite"></p>
 
 <form id="orderForm">
+
+<input type="hidden" name="car_id" id="carSelect">
 
 <label>Ваше имя
 <input name="customer_name" required placeholder="Как вас зовут?">
@@ -71,15 +196,6 @@ footer{background:#222;color:white;text-align:center;padding:22px}
 <label>Куда доставить
 <input name="destination_address" required placeholder="Адрес назначения">
 </label>
-
-<label>Выберите свободную машину
-<select name="car_id" id="carSelect" required>
-<option value="">Загружаем машины...</option>
-</select>
-</label>
-
-<button type="button" id="refreshCars">Обновить список машин</button>
-<p id="carMessage" aria-live="polite"></p>
 
 <label>Способ оплаты
 <select name="payment_method" required>
@@ -99,7 +215,7 @@ footer{background:#222;color:white;text-align:center;padding:22px}
 
 <section class="card">
 <h2>🔎 Проверить статус заказа</h2>
-<p>Введите номер заказа и телефон, указанный при оформлении.</p>
+<p class="small-note">Введите номер заказа и телефон, указанный при оформлении.</p>
 
 <label>Номер заказа
 <input id="checkOrderId" type="number" min="1" placeholder="Например, 15">
@@ -116,6 +232,7 @@ footer{background:#222;color:white;text-align:center;padding:22px}
 <div class="phone">
 📞 <a href="tel:+79297423031">+7 929 742-30-31</a>
 </div>
+
 </main>
 
 <footer>© 2026 Такси Камызяк</footer>
@@ -126,52 +243,92 @@ const SUPABASE_KEY = "sb_publishable_Bdi-7Yb54RwPK3bZ_uvd2w_5dJpjwRy";
 
 const form = document.getElementById("orderForm");
 const message = document.getElementById("message");
-const button = document.getElementById("submitBtn");
+const submitBtn = document.getElementById("submitBtn");
 const checkButton = document.getElementById("checkBtn");
 const output = document.getElementById("statusMessage");
 const carSelect = document.getElementById("carSelect");
+const carGrid = document.getElementById("carGrid");
 const carMessage = document.getElementById("carMessage");
 
 let checkingStatus = false;
 let automaticOrderTracking = false;
+let selectedCarId = "";
 
-async function readResponse(response){
- const text = await response.text();
- let result = null;
-
- if(text){
-  try{result = JSON.parse(text);}
-  catch{result = text;}
- }
-
- if(!response.ok){
-  const details = typeof result === "string"
-   ? result
-   : JSON.stringify(result);
-  throw new Error("HTTP " + response.status + ": " + details);
- }
-
- return result;
-}
+const carPhotos = {
+ 1:"car1.jpg",
+ 2:"https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900",
+ 3:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=900",
+ 4:"https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=900",
+ 5:"https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=900"
+};
 
 function headers(){
  return {
   "apikey":SUPABASE_KEY,
-  "Authorization":"Bearer " + SUPABASE_KEY,
+  "Authorization":"Bearer "+SUPABASE_KEY,
   "Content-Type":"application/json"
  };
 }
 
-async function loadAvailableCars(){
- const previousValue = carSelect.value;
+async function readResponse(response){
+ const text=await response.text();
+ let result=null;
 
- carSelect.disabled = true;
- carSelect.innerHTML = '<option value="">Загружаем машины...</option>';
- carMessage.textContent = "";
+ if(text){
+  try{result=JSON.parse(text)}
+  catch{result=text}
+ }
+
+ if(!response.ok){
+  throw new Error(
+   "HTTP "+response.status+": "+
+   (typeof result==="string"?result:JSON.stringify(result))
+  );
+ }
+ return result;
+}
+
+function carName(car){
+ if(car.car_name && car.car_name.trim()){
+  return car.car_name;
+ }
+ if(Number(car.car_number)===1){
+  return "Шкода Октавия A7";
+ }
+ return "Автомобиль №"+car.car_number;
+}
+
+function carPlate(car){
+ if(Number(car.car_number)===1){
+  return "О 644НТ 30";
+ }
+ return "";
+}
+
+function selectCar(id){
+ selectedCarId=String(id);
+ carSelect.value=selectedCarId;
+
+ document.querySelectorAll(".car-card").forEach(card=>{
+  card.classList.toggle(
+   "selected",
+   card.dataset.id===selectedCarId
+  );
+ });
+
+ carMessage.style.color="#ffcf24";
+ carMessage.textContent="Выбрана машина. Заполните форму заказа.";
+}
+
+async function loadCars(){
+ const previous=selectedCarId;
+
+ carGrid.innerHTML="<p>Загружаем автомобили...</p>";
+ carMessage.textContent="";
 
  try{
-  const response = await fetch(
-   SUPABASE_URL + "/rest/v1/rpc/get_available_cars",
+  const response=await fetch(
+   SUPABASE_URL+"/rest/v1/rpc/get_cars_status",
    {
     method:"POST",
     headers:headers(),
@@ -179,100 +336,143 @@ async function loadAvailableCars(){
    }
   );
 
-  const cars = await readResponse(response);
+  const cars=await readResponse(response);
 
-  carSelect.innerHTML = "";
+  if(!Array.isArray(cars)){
+   throw new Error("Неверный формат списка машин");
+  }
 
-  if(!Array.isArray(cars) || cars.length === 0){
-   carSelect.innerHTML =
-    '<option value="">Сейчас нет свободных машин</option>';
-   carMessage.style.color = "#e52323";
-   carMessage.textContent =
-    "Все машины заняты или ожидают ответа по заявке.";
+  carGrid.innerHTML="";
+
+  if(cars.length===0){
+   carGrid.innerHTML="<p>Автомобили пока не добавлены.</p>";
    return;
   }
 
-  carSelect.innerHTML =
-   '<option value="">Выберите машину</option>';
+  cars.forEach(car=>{
+   const free=car.is_available===true;
+   const card=document.createElement("button");
 
-  cars.forEach(car => {
-   const option = document.createElement("option");
-   option.value = car.car_id;
+   card.type="button";
+   card.className="car-card"+(free?"":" busy");
+   card.dataset.id=String(car.car_id);
+   card.disabled=!free;
 
-   option.textContent =
-    "Машина №" + car.car_number +
-    (car.car_name ? " — " + car.car_name : "");
+   const photo=carPhotos[Number(car.car_number)]||carPhotos[2];
 
-   carSelect.appendChild(option);
+   const status=document.createElement("span");
+   status.className="car-status "+(free?"free":"busy");
+   status.textContent=free?"СВОБОДНА":"ЗАНЯТА";
+
+   const img=document.createElement("img");
+   img.className="car-photo";
+   img.src=photo;
+   img.alt=carName(car);
+   img.loading="lazy";
+
+   img.onerror=function(){
+    this.onerror=null;
+    this.src=carPhotos[2];
+   };
+
+   const info=document.createElement("div");
+   info.className="car-info";
+
+   const name=document.createElement("div");
+   name.className="car-name";
+   name.textContent=carName(car);
+
+   const number=document.createElement("div");
+   number.className="car-number";
+   number.textContent=carPlate(car)
+    ? "Госномер: "+carPlate(car)
+    : "Машина №"+car.car_number;
+
+   const choice=document.createElement("span");
+   choice.className="car-choice";
+   choice.textContent=free
+    ?"Нажмите, чтобы выбрать"
+    :"Автомобиль сейчас занят";
+
+   info.appendChild(name);
+   info.appendChild(number);
+   info.appendChild(choice);
+
+   card.appendChild(img);
+   card.appendChild(status);
+   card.appendChild(info);
+
+   if(free){
+    card.addEventListener("click",()=>selectCar(car.car_id));
+   }
+
+   carGrid.appendChild(card);
   });
 
-  if(previousValue){
-   const stillAvailable = Array.from(carSelect.options)
-    .some(option => option.value === previousValue);
+  if(previous){
+   const stillFree=cars.some(
+    car=>String(car.car_id)===previous && car.is_available===true
+   );
 
-   if(stillAvailable){
-    carSelect.value = previousValue;
+   if(stillFree){
+    selectCar(previous);
+   }else{
+    selectedCarId="";
+    carSelect.value="";
+    carMessage.textContent="Выбранная машина уже занята. Выберите другую.";
+    carMessage.style.color="#ff7777";
    }
   }
 
-  carMessage.style.color = "green";
-  carMessage.textContent =
-   "Свободных машин: " + cars.length;
+  if(!cars.some(car=>car.is_available===true)){
+   carMessage.style.color="#ff7777";
+   carMessage.textContent="Все машины сейчас заняты. Попробуйте позже.";
+  }
 
  }catch(error){
   console.error(error);
-  carSelect.innerHTML =
-   '<option value="">Не удалось загрузить машины</option>';
-  carMessage.style.color = "#e52323";
-  carMessage.textContent =
-   "Ошибка загрузки машин: " + error.message;
- }finally{
-  carSelect.disabled = false;
+  carGrid.innerHTML="<p>Не удалось загрузить автомобили.</p>";
+  carMessage.style.color="#ff7777";
+  carMessage.textContent="Ошибка: "+error.message;
  }
 }
 
-document.getElementById("refreshCars")
- .addEventListener("click",loadAvailableCars);
-
 function getOrderId(result){
- if(typeof result === "number" || typeof result === "string"){
+ if(typeof result==="number"||typeof result==="string"){
   return result;
  }
-
- if(Array.isArray(result) && result.length){
-  const item = result[0];
-  return typeof item === "object"
-   ? item.id || item.order_id
-   : item;
+ if(Array.isArray(result)&&result.length){
+  const item=result[0];
+  return typeof item==="object"
+   ?item.id||item.order_id
+   :item;
  }
-
- if(result && typeof result === "object"){
-  return result.id || result.order_id || result.create_taxi_order;
+ if(result&&typeof result==="object"){
+  return result.id||result.order_id||result.create_taxi_order;
  }
-
  return null;
 }
 
 form.addEventListener("submit",async function(e){
  e.preventDefault();
 
- if(!form.reportValidity()) return;
-
- if(!carSelect.value){
-  message.style.color = "#e52323";
-  message.textContent = "Сначала выберите свободную машину.";
+ if(!selectedCarId){
+  message.style.color="#ff7777";
+  message.textContent="Сначала выберите свободную машину.";
   return;
  }
 
- button.disabled = true;
- button.textContent = "Отправляем заявку...";
- message.textContent = "";
+ if(!form.reportValidity())return;
 
- const data = Object.fromEntries(new FormData(form).entries());
+ submitBtn.disabled=true;
+ submitBtn.textContent="Отправляем заявку...";
+ message.textContent="";
+
+ const data=Object.fromEntries(new FormData(form).entries());
 
  try{
-  const response = await fetch(
-   SUPABASE_URL + "/rest/v1/rpc/create_taxi_order",
+  const response=await fetch(
+   SUPABASE_URL+"/rest/v1/rpc/create_taxi_order",
    {
     method:"POST",
     headers:headers(),
@@ -281,62 +481,63 @@ form.addEventListener("submit",async function(e){
      p_phone:data.phone.trim(),
      p_pickup_address:data.pickup_address.trim(),
      p_destination_address:data.destination_address.trim(),
-     p_comment:data.comment.trim() || null,
-     p_car_id:Number(data.car_id),
+     p_comment:data.comment.trim()||null,
+     p_car_id:Number(selectedCarId),
      p_payment_method:data.payment_method
     })
    }
   );
 
-  const result = await readResponse(response);
-  const orderId = getOrderId(result);
+  const result=await readResponse(response);
+  const orderId=getOrderId(result);
 
-  if(orderId === null || orderId === undefined || orderId === ""){
-   throw new Error("Заказ мог сохраниться, но номер не получен. Проверьте админку перед повторной отправкой.");
+  if(orderId===null||orderId===undefined||orderId===""){
+   throw new Error("Номер заказа не получен. Проверьте админку перед повторной отправкой.");
   }
 
-  document.getElementById("checkOrderId").value = orderId;
-  document.getElementById("checkPhone").value = data.phone.trim();
+  document.getElementById("checkOrderId").value=orderId;
+  document.getElementById("checkPhone").value=data.phone.trim();
 
-  message.style.color = "green";
-  message.textContent =
-   "✅ Заявка отправлена! Номер заказа: №" + orderId +
-   ". Ожидайте ответа выбранного водителя.";
+  message.style.color="#42d477";
+  message.textContent=
+   "✅ Заявка отправлена! Номер заказа: №"+orderId+
+   ". Ожидайте подтверждения выбранного водителя.";
 
   form.reset();
+  selectedCarId="";
+  carSelect.value="";
 
-  automaticOrderTracking = true;
-  await loadAvailableCars();
+  automaticOrderTracking=true;
+  await loadCars();
   checkStatus(true);
 
  }catch(error){
-  console.error("Ошибка отправки заказа:",error);
-  message.style.color = "#e52323";
-  message.textContent =
-   "Не удалось отправить заявку: " + error.message;
+  console.error(error);
+  message.style.color="#ff7777";
+  message.textContent="Не удалось отправить заявку: "+error.message;
  }finally{
-  button.disabled = false;
-  button.textContent = "Заказать такси 🚕";
+  submitBtn.disabled=false;
+  submitBtn.textContent="Заказать такси 🚕";
  }
 });
 
-async function checkStatus(silent = false){
- const id = document.getElementById("checkOrderId").value.trim();
- const phone = document.getElementById("checkPhone").value.trim();
+async function checkStatus(silent=false){
+ const id=document.getElementById("checkOrderId").value.trim();
+ const phone=document.getElementById("checkPhone").value.trim();
 
- if(!id || !phone || checkingStatus) return;
+ if(!id||!phone||checkingStatus)return;
 
- checkingStatus = true;
+ checkingStatus=true;
 
  if(!silent){
-  checkButton.disabled = true;
-  checkButton.textContent = "Проверяем...";
-  output.textContent = "";
+  checkButton.disabled=true;
+  checkButton.textContent="Проверяем...";
+  output.textContent="";
  }
 
  try{
-  const response = await fetch(
-   SUPABASE_URL + "/rest/v1/rpc/check_taxi_order",
+  const response=await fetch(
+   SUPABASE_URL+"/rest/v1/rpc/check_taxi_order",
    {
     method:"POST",
     headers:headers(),
@@ -347,40 +548,40 @@ async function checkStatus(silent = false){
    }
   );
 
-  const result = await readResponse(response);
-  const order = Array.isArray(result) ? result[0] : result;
+  const result=await readResponse(response);
+  const order=Array.isArray(result)?result[0]:result;
 
   if(!order){
-   output.style.color = "#e52323";
-   output.textContent = "Заказ не найден. Проверьте номер и телефон.";
+   output.style.color="#ff7777";
+   output.textContent="Заказ не найден. Проверьте номер и телефон.";
    return;
   }
 
-  const status = order.order_status;
+  const status=order.order_status;
 
-  const statuses = {
-   new:"🟡 Заявка отправлена. Ожидаем ответ водителя.",
+  const statuses={
+   new:"🟡 Заявка отправлена. Ожидаем ответа водителя.",
    confirmed:"🟢 Поездка подтверждена!",
-   completed:"✅ Поездка выполнена. Спасибо!",
-   cancelled:"🔴 Заказ отменён."
+   completed:"✅ Поездка завершена. Спасибо!",
+   cancelled:"🔴 Водитель отказал в поездке."
   };
 
-  output.style.color = status === "cancelled" ? "#e52323" : "green";
-  output.textContent = statuses[status] || "Статус: " + status;
+  output.style.color=
+   status==="cancelled"?"#ff7777":"#42d477";
+  output.textContent=statuses[status]||"Статус: "+status;
 
  }catch(error){
-  console.error("Ошибка проверки статуса:",error);
-
+  console.error(error);
   if(!silent){
-   output.style.color = "#e52323";
-   output.textContent = "Ошибка проверки: " + error.message;
+   output.style.color="#ff7777";
+   output.textContent="Ошибка проверки: "+error.message;
   }
  }finally{
-  checkingStatus = false;
+  checkingStatus=false;
 
   if(!silent){
-   checkButton.disabled = false;
-   checkButton.textContent = "Проверить статус";
+   checkButton.disabled=false;
+   checkButton.textContent="Проверить статус";
   }
  }
 }
@@ -392,17 +593,17 @@ setInterval(function(){
 },5000);
 
 document.addEventListener("visibilitychange",function(){
- if(!document.hidden && automaticOrderTracking){
+ if(!document.hidden&&automaticOrderTracking){
   checkStatus(true);
  }
 });
 
 checkButton.addEventListener("click",function(){
- automaticOrderTracking = true;
+ automaticOrderTracking=true;
  checkStatus(false);
 });
 
-loadAvailableCars();
+loadCars();
 </script>
 
 </body>
